@@ -230,8 +230,18 @@ export interface ConnectionConfig {
   label?: string;
 }
 
+export const NARROW_MODES = ['cards', 'diagram'] as const;
+export type NarrowMode = (typeof NARROW_MODES)[number];
+
+/** Вигляд на картці, вужчій за `below` px: вузли колонкою карток або та сама схема. */
+export interface NarrowConfig {
+  mode: NarrowMode;
+  below: number;
+}
+
 export interface Graph {
   layout: string;
+  narrow: NarrowConfig;
   title?: string;
   hide_unavailable: boolean;
   /** до якої ширини (px) схема може збільшуватись; 'full' = на всю картку; без ключа не збільшується */

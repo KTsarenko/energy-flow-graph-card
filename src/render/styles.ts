@@ -215,5 +215,40 @@ export const cardStyles = css`
   .bd-row[data-remainder] .name { font-style: italic; color: var(--egc-text-dim); }
   .bd-bar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--egc-node-border); margin-top: -3px; }
   .bd-bar i { display: block; height: 100%; border-radius: 2px; background: var(--egc-node-color); }
+  /* вузький екран: вузли колонкою карток */
+  .egc-stack { display: flex; flex-direction: column; gap: 8px; }
+  .egc-card-node {
+    box-sizing: border-box; min-height: 56px; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    padding: 10px 12px; border-radius: var(--egc-radius);
+    background: var(--egc-node-bg); border: 1px solid var(--egc-node-border); border-left-width: 3px;
+    color: var(--egc-text); cursor: pointer;
+    --egc-node-color: var(--egc-flow-color);
+  }
+  .egc-card-node[data-type="solar"] { --egc-node-color: var(--egc-generation-color); }
+  .egc-card-node[data-type="grid"], .egc-card-node[data-type="meter"] { --egc-node-color: var(--egc-import-color); }
+  .egc-card-node[data-type="battery"] { --egc-node-color: var(--egc-discharge-color); }
+  .egc-card-node[data-state="unavailable"] { opacity: .55; }
+  .egc-card-node[data-state="active"]:not([data-outage]) { border-left-color: var(--egc-node-color); }
+  .egc-card-node[data-outage] { border-color: var(--egc-outage-color, #db4437); }
+  .sn-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .sn-icon { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    color: var(--egc-node-color); isolation: isolate; }
+  .sn-icon::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: currentColor; opacity: .14; }
+  .sn-icon ha-icon { --mdc-icon-size: 22px; }
+  .egc-card-node[data-outage] .sn-icon { color: var(--egc-outage-color, #db4437); }
+  .sn-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .egc-card-node .label { flex: 0 1 auto; min-width: 0; font-size: .86rem; color: var(--egc-text); }
+  .egc-card-node .secondary { min-width: 0; overflow-wrap: anywhere; }
+  .sn-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+  .sn-value { flex: none; max-width: 55%; display: flex; flex-direction: column; align-items: flex-end; text-align: right;
+    font-variant-numeric: tabular-nums; }
+  .sn-value:empty { display: none; }
+  .sn-value .value.outage { white-space: normal; }
+  .egc-card-node .soc { margin-top: 0; }
+  .egc-card-node .bd-toggle { min-height: 28px; }
+  .egc-card-node .bd-row { min-height: 28px; height: auto; font-size: .8rem; }
+  .egc-card-node .egc-fan-list { margin-top: 0; padding-top: 6px; cursor: default; }
+  .egc-card-node .fi-val { white-space: nowrap; }
   .error { padding: 12px; color: var(--error-color, #db4437); white-space: pre-wrap; font-size: .85rem; }
 `;

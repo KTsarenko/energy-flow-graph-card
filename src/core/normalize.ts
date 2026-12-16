@@ -1,7 +1,7 @@
 import { FORMAT_DEFAULTS, type FormatConfig } from '../state/format';
 import { ZERO_DEFAULTS, ZERO_MODES, parseGrey, type ZeroLinesConfig, type ZeroMode } from '../state/zero-lines';
 import {
-  CURVE_MODES, ConfigError, FAN_SIDES, NODE_TYPES, PERIODS, SOURCE_MODES, type EnergyConfig, type Period, type TariffItem, type TariffsConfig,
+  CURVE_MODES, ConfigError, FAN_SIDES, NARROW_MODES, NODE_TYPES, type NarrowConfig, type NarrowMode, PERIODS, SOURCE_MODES, type EnergyConfig, type Period, type TariffItem, type TariffsConfig,
   type SourceItem, type SourceMode, type SourcesConfig, type DerivedConfig,
   type BreakdownConfig, type ChildConfig, type ConnectionConfig, type CurveMode, type Direction, type StatusConfig, type BadgeConfig, type SocConfig, type ActionConfig,
   type Graph, type NodeConfig, type NodeKind, type NodeType, type SecondaryItem,
@@ -54,6 +54,7 @@ export function normalizeConfig(raw: unknown): Graph {
     issues.push('max_width: must be "full" or a number of pixels greater than 0');
   }
 
+  const narrow = normalizeNarrow(raw.narrow, issues);
   const periods = normalizePeriods(raw.periods, issues);
   const tariffs = normalizeTariffs(raw.tariffs, issues);
   const animation = normalizeAnimation(raw.animation, issues);
@@ -68,6 +69,7 @@ export function normalizeConfig(raw: unknown): Graph {
     title: typeof raw.title === 'string' ? raw.title : undefined,
     hide_unavailable: raw.hide_unavailable === true,
     lines: isCurve(raw.lines) ? raw.lines : 'orthogonal',
+    narrow,
     animation,
     format,
     display_zero_lines,
@@ -76,6 +78,24 @@ export function normalizeConfig(raw: unknown): Graph {
     nodes,
     connections,
   };
+}
+
+/** `narrow: { mode: cards | diagram, below: px }`; пропущені поля беруть значення за замовчуванням. */
+function normalizeNarrow(raw: unknown, issues: string[]): NarrowConfig {
+  const out: NarrowConfig = { mode: 'cards', below: 480 };
+  if (raw == null) return out;
+  if (!isObj(raw)) { issues.push('narrow: must be an object with "mode" and / or "below"'); return out; }
+  if (raw.mode !== undefined) {
+    if (!(NARROW_MODES as readonly unknown[]).includes(raw.mode)) {
+      issues.push(`narrow.mode: unknown value "${String(raw.mode)}" (use ${NARROW_MODES.join(' | ')})`);
+    } else out.mode = raw.mode as NarrowMode;
+  }
+  if (raw.below !== undefined) {
+    if (!(typeof raw.below === 'number' && Number.isFinite(raw.below) && raw.below > 0)) {
+      issues.push('narrow.below: must be a number of pixels greater than 0');
+    } else out.below = raw.below;
+  }
+  return out;
 }
 
 /** `periods: [today, 24h, week, month]`. `now` дозволений і нічого не додає: режим W є завжди. */

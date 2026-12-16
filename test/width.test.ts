@@ -56,7 +56,8 @@ describe('layout за замовчуванням', () => {
 });
 
 describe('віяло на вузькому екрані', () => {
-  const fan = (ring = false) => ({ entities: { main_load: {
+  // схема на вузькій картці: за замовчуванням там уже колонка карток (test/stack.test.ts)
+  const fan = (ring = false) => ({ narrow: { mode: 'diagram' }, entities: { main_load: {
     entity: 'sensor.main', breakdown: { mode: 'fan', side: 'right' },
     children: [{ entity: 'sensor.boiler', label: 'Boiler', ...(ring ? { indicator: { type: 'ring' } } : {}) }, { entity: 'sensor.ev', label: 'EV' }],
   } } });
