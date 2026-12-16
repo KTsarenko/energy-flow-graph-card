@@ -1,0 +1,276 @@
+{
+  "config": {
+    "type": "custom:my-energy-graph-card",
+    "max_width": "full",
+    "entities": {
+      "meter": {
+        "entity": "sensor.grid_power"
+      },
+      "inverter": {
+        "entity": "sensor.inverter_power"
+      },
+      "solar": {
+        "entity": "sensor.pv_power"
+      },
+      "battery": {
+        "entity": "sensor.battery_power"
+      },
+      "main_load": {
+        "entity": "sensor.load_power",
+        "breakdown": {
+          "mode": "fan"
+        },
+        "secondary": [
+          {
+            "label": "Price",
+            "template": "{{ states('input_number.price') }}"
+          }
+        ],
+        "children": [
+          {
+            "entity": "sensor.boiler_power",
+            "indicator": {
+              "type": "ring"
+            },
+            "secondary": {
+              "entity": "sensor.boiler_temp",
+              "unit": "°C"
+            }
+          }
+        ]
+      }
+    },
+    "connections": [
+      {
+        "from": "meter",
+        "to": "inverter"
+      },
+      {
+        "from": "solar",
+        "to": "inverter"
+      },
+      {
+        "from": "battery",
+        "to": "inverter"
+      },
+      {
+        "from": "inverter",
+        "to": "main_load"
+      }
+    ]
+  },
+  "expected": {
+    "layout": "inverter_centered",
+    "max_width": "full",
+    "hide_unavailable": false,
+    "lines": "orthogonal",
+    "animation": {
+      "enabled": true,
+      "max_power": 5000,
+      "min_power": 10,
+      "max_dots": 5,
+      "slowest": 5,
+      "fastest": 1.8,
+      "scale": "log"
+    },
+    "format": {
+      "kilo_threshold": 1000,
+      "base_decimals": 0,
+      "kilo_decimals": 2,
+      "keep_trailing_zeros": false,
+      "unit_space": true
+    },
+    "display_zero_lines": {
+      "mode": "dashed",
+      "transparency": 50,
+      "grey_out_nodes": false
+    },
+    "nodes": [
+      {
+        "id": "meter",
+        "type": "meter",
+        "kind": "measured",
+        "entity": "sensor.grid_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "inverter",
+        "type": "inverter",
+        "kind": "measured",
+        "entity": "sensor.inverter_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "solar",
+        "type": "solar",
+        "kind": "measured",
+        "entity": "sensor.pv_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "battery",
+        "type": "battery",
+        "kind": "measured",
+        "entity": "sensor.battery_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "main_load",
+        "type": "main_load",
+        "kind": "measured",
+        "entity": "sensor.load_power",
+        "unit": "auto",
+        "secondary": [
+          {
+            "label": "Price",
+            "template": "{{ states('input_number.price') }}"
+          }
+        ],
+        "children": [
+          {
+            "entity": "sensor.boiler_power",
+            "indicator": {
+              "type": "ring"
+            },
+            "secondary": [
+              {
+                "entity": "sensor.boiler_temp",
+                "unit": "°C"
+              }
+            ]
+          }
+        ],
+        "breakdown": {
+          "mode": "fan",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      }
+    ],
+    "connections": [
+      {
+        "id": "meter->inverter",
+        "from": "meter",
+        "to": "inverter",
+        "entity": "sensor.inverter_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      },
+      {
+        "id": "solar->inverter",
+        "from": "solar",
+        "to": "inverter",
+        "entity": "sensor.pv_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      },
+      {
+        "id": "battery->inverter",
+        "from": "battery",
+        "to": "inverter",
+        "entity": "sensor.battery_power",
+        "direction": "bidirectional",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      },
+      {
+        "id": "inverter->main_load",
+        "from": "inverter",
+        "to": "main_load",
+        "entity": "sensor.load_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      }
+    ]
+  }
+}

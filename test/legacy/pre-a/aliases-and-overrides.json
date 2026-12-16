@@ -1,0 +1,318 @@
+{
+  "config": {
+    "type": "custom:my-energy-graph-card",
+    "title": "Home",
+    "entities": {
+      "meter": {
+        "entity": "sensor.grid_power",
+        "label": "Grid",
+        "icon": "mdi:flash",
+        "color": "#123456",
+        "unit": "kW",
+        "decimals": 2,
+        "hide_if": {
+          "zero": true
+        }
+      },
+      "inverter": {
+        "entity": "sensor.inverter_power"
+      },
+      "solar": {
+        "entity": "sensor.pv_power"
+      },
+      "battery": {
+        "entity": "sensor.battery_power"
+      },
+      "main_load": {
+        "entity": "sensor.load_power"
+      },
+      "virtual_hub": {}
+    },
+    "connections": [
+      {
+        "from": "meter",
+        "to": "inverter",
+        "direction": "incoming",
+        "invert": true,
+        "min_power": 20
+      },
+      {
+        "from": "battery",
+        "to": "inverter",
+        "direction": "both",
+        "id": "bat"
+      },
+      {
+        "from": "solar",
+        "to": "inverter",
+        "direction": "outgoing",
+        "show_value": false
+      },
+      {
+        "from": "inverter",
+        "to": "main_load",
+        "entity": "sensor.other_power"
+      },
+      {
+        "from": "inverter",
+        "to": "main_load"
+      },
+      {
+        "from": "inverter",
+        "to": "virtual_hub"
+      }
+    ]
+  },
+  "expected": {
+    "layout": "inverter_centered",
+    "title": "Home",
+    "hide_unavailable": false,
+    "lines": "orthogonal",
+    "animation": {
+      "enabled": true,
+      "max_power": 5000,
+      "min_power": 10,
+      "max_dots": 5,
+      "slowest": 5,
+      "fastest": 1.8,
+      "scale": "log"
+    },
+    "format": {
+      "kilo_threshold": 1000,
+      "base_decimals": 0,
+      "kilo_decimals": 2,
+      "keep_trailing_zeros": false,
+      "unit_space": true
+    },
+    "display_zero_lines": {
+      "mode": "dashed",
+      "transparency": 50,
+      "grey_out_nodes": false
+    },
+    "nodes": [
+      {
+        "id": "meter",
+        "type": "meter",
+        "kind": "measured",
+        "entity": "sensor.grid_power",
+        "label": "Grid",
+        "icon": "mdi:flash",
+        "color": "#123456",
+        "unit": "kW",
+        "decimals": 2,
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {
+          "zero": true
+        },
+        "badges": []
+      },
+      {
+        "id": "inverter",
+        "type": "inverter",
+        "kind": "measured",
+        "entity": "sensor.inverter_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "solar",
+        "type": "solar",
+        "kind": "measured",
+        "entity": "sensor.pv_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "battery",
+        "type": "battery",
+        "kind": "measured",
+        "entity": "sensor.battery_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "main_load",
+        "type": "main_load",
+        "kind": "measured",
+        "entity": "sensor.load_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "virtual_hub",
+        "type": "custom",
+        "kind": "virtual",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      }
+    ],
+    "connections": [
+      {
+        "id": "meter->inverter",
+        "from": "meter",
+        "to": "inverter",
+        "entity": "sensor.inverter_power",
+        "direction": "reverse",
+        "invert": true,
+        "min_power": 20,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      },
+      {
+        "id": "bat",
+        "from": "battery",
+        "to": "inverter",
+        "entity": "sensor.battery_power",
+        "direction": "bidirectional",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      },
+      {
+        "id": "solar->inverter",
+        "from": "solar",
+        "to": "inverter",
+        "entity": "sensor.pv_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": false
+      },
+      {
+        "id": "inverter->main_load",
+        "from": "inverter",
+        "to": "main_load",
+        "entity": "sensor.other_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      },
+      {
+        "id": "inverter->main_load#2",
+        "from": "inverter",
+        "to": "main_load",
+        "entity": "sensor.load_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      },
+      {
+        "id": "inverter->virtual_hub",
+        "from": "inverter",
+        "to": "virtual_hub",
+        "entity": "sensor.inverter_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      }
+    ]
+  }
+}

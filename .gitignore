@@ -1,0 +1,13 @@
+node_modules
+dist
+
+.DS_Store
+
+# особисте: конфіг свого дому, робочі нотатки, макети
+config/
+docs/*
+!docs/ARCHITECTURE.md
+.env
+.env.*
+.claude/
+*.local

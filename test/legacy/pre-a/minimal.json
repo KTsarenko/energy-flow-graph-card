@@ -1,0 +1,105 @@
+{
+  "config": {
+    "entities": {
+      "grid": {
+        "entity": "sensor.grid_power"
+      },
+      "main_load": {
+        "entity": "sensor.load_power"
+      }
+    },
+    "connections": [
+      {
+        "from": "grid",
+        "to": "main_load"
+      }
+    ]
+  },
+  "expected": {
+    "layout": "inverter_centered",
+    "hide_unavailable": false,
+    "lines": "orthogonal",
+    "animation": {
+      "enabled": true,
+      "max_power": 5000,
+      "min_power": 10,
+      "max_dots": 5,
+      "slowest": 5,
+      "fastest": 1.8,
+      "scale": "log"
+    },
+    "format": {
+      "kilo_threshold": 1000,
+      "base_decimals": 0,
+      "kilo_decimals": 2,
+      "keep_trailing_zeros": false,
+      "unit_space": true
+    },
+    "display_zero_lines": {
+      "mode": "dashed",
+      "transparency": 50,
+      "grey_out_nodes": false
+    },
+    "nodes": [
+      {
+        "id": "grid",
+        "type": "grid",
+        "kind": "measured",
+        "entity": "sensor.grid_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      },
+      {
+        "id": "main_load",
+        "type": "main_load",
+        "kind": "measured",
+        "entity": "sensor.load_power",
+        "unit": "auto",
+        "secondary": [],
+        "children": [],
+        "breakdown": {
+          "mode": "collapsible",
+          "expanded": false,
+          "show": [
+            "value",
+            "percent"
+          ],
+          "sort": "config",
+          "remainder": "auto"
+        },
+        "hide_if": {},
+        "badges": []
+      }
+    ],
+    "connections": [
+      {
+        "id": "grid->main_load",
+        "from": "grid",
+        "to": "main_load",
+        "entity": "sensor.load_power",
+        "direction": "forward",
+        "invert": false,
+        "min_power": 0,
+        "style": {},
+        "animation": {
+          "enabled": true
+        },
+        "colors": {},
+        "show_value": true
+      }
+    ]
+  }
+}
