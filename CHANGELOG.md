@@ -33,6 +33,9 @@ Everything added since 0.4.1. All new configuration keys are optional.
 - Backward compatibility tests for older configurations (`test/legacy/`).
 
 ### Fixed
+- In the kWh view the consumer remainder was always labelled "Other"; it now follows the card language.
+- A consumer drawer near the bottom edge was clipped by the card; it now opens upwards, or the card grows while it is open.
+- The diagram looked shifted to the right when a consumer fan was on the left: the canvas reserved a fixed 64 px for values that are drawn narrower.
 - Consumer fan lines were always smooth; they now follow `lines` (`orthogonal` by default), like the lines between nodes.
 - A card without the `layout` key did not render (the default pointed to an unregistered layout).
 - The editor could save a configuration that the card rejects.

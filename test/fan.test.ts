@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import '../src/index';
 import { normalizeConfig } from '../src/core/normalize';
 import { FAN, fanItemBox, fanPath, fanPathLength, getLayout, placeFans, type LayoutResult } from '../src/layout';
 
@@ -148,5 +150,29 @@ describe('ширина за текстом', () => {
     expect(full - tight).toBe(232 - (34 + 8 + 80));
     expect(box(side, { x: 0, y: 0 }, true, 999).w).toBe(232);
     expect(box(side, { x: 0, y: 0 }, false, 120).w).toBe(26 + 8 + 120);
+  });
+});
+
+describe('резерв ширини під текст віяла', () => {
+  // jsdom не міряє текст: 7 px на символ
+  const measure = (items: { label: string; value: string }[], show: string[] = ['value']) => {
+    const card: any = document.createElement('my-energy-graph-card');
+    card._textWidth = (t: string) => t.length * 7;
+    card._itemValue = (it: { value: string }) => it.value;
+    return card._fanTextWidth({ breakdown: { show } }, items);
+  };
+  const up8 = (w: number) => Math.ceil((w + 6) / 8) * 8;
+
+  it('значення займає виміряну ширину, а не фіксовані 64 px', () => {
+    expect(measure([{ label: 'Boiler', value: '0 W' }])).toBe(up8(6 * 7 + 8 + 5 * 7));
+    expect(measure([{ label: 'Boiler', value: '12.34 kW' }])).toBe(up8(6 * 7 + 8 + 8 * 7 + 1));
+  });
+
+  it('короткі значення резервують однаково, щоб полотно не смикалось', () => {
+    expect(measure([{ label: 'Boiler', value: '0 W' }])).toBe(measure([{ label: 'Boiler', value: '156 W' }]));
+  });
+
+  it('без значень резервується лише назва', () => {
+    expect(measure([{ label: 'Boiler', value: '156 W' }], [])).toBe(up8(6 * 7));
   });
 });

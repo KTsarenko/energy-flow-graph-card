@@ -253,6 +253,35 @@ describe('<my-energy-graph-card>', () => {
     expect(q(el, '.egc-drawer')).toHaveLength(0);
   });
 
+  it('breakdown drawer біля нижнього краю: відкривається вгору, а якщо місця немає ніде, картка росте', async () => {
+    const el: any = document.createElement('my-energy-graph-card');
+    el.setConfig({
+      ...config,
+      entities: { ...config.entities, battery: { entity: 'sensor.bat', breakdown: { mode: 'drawer', expanded: true }, children: [{ entity: 'sensor.living' }] } },
+    });
+    el.hass = states() as any;
+    let height = 60;
+    el._measureDrawers = function () {
+      if (this._drawerH.get('battery') === height) return;
+      this._drawerH = new Map([['battery', height]]);
+      this.requestUpdate();
+    };
+    document.body.appendChild(el);
+    const settle = async () => { while (!(await el.updateComplete)); };
+    await settle();
+
+    const px = (sel: string, prop: 'top' | 'height') => parseFloat((q(el, sel)[0] as HTMLElement).style[prop]);
+    const node = '.egc-node[data-id="battery"]';
+    expect(px('.egc-drawer', 'top')).toBe(px(node, 'top') - 4 - 60);
+    expect(px('.viewport', 'height')).toBe(px('.canvas', 'height'));
+
+    height = 2000;
+    el.requestUpdate();
+    await settle();
+    expect(px('.egc-drawer', 'top')).toBe(px(node, 'top') + px(node, 'height') + 4);
+    expect(px('.viewport', 'height')).toBe(px(node, 'top') + px(node, 'height') + 4 + 2000);
+  });
+
   it('hold_action: довге натискання спрацьовує, наступний click його не дублює', async () => {
     const el = document.createElement('my-energy-graph-card') as EnergyGraphCard;
     el.setConfig({ ...config, entities: { ...config.entities, solar: { entity: 'sensor.pv', hold_action: { action: 'navigate', navigation_path: '/energy' } } } });
