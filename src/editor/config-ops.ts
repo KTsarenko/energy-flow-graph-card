@@ -79,6 +79,8 @@ export function generalToForm(config: Raw): Raw {
     layout: config.layout ?? 'inverter_centered',
     max_width: config.max_width == null ? '' : String(config.max_width),
     lines: config.lines ?? 'orthogonal',
+    narrow_mode: config.narrow?.mode ?? 'cards',
+    narrow_below: config.narrow?.below ?? 480,
     periods: asList(config.periods).filter((p) => p !== 'now'),
     hide_unavailable: config.hide_unavailable === true,
     animation_enabled: config.animation?.enabled !== false,
@@ -114,6 +116,16 @@ export function applyGeneral(config: Raw, next: Raw): Raw {
     else throw new Error('max_width: "full" or a number of pixels');
   }
   if (next.lines !== prev.lines) { if (next.lines === 'orthogonal') delete out.lines; else out.lines = next.lines; }
+  if (next.narrow_mode !== prev.narrow_mode || next.narrow_below !== prev.narrow_below) {
+    const nr: Raw = { ...(out.narrow ?? {}) };
+    if (next.narrow_mode !== prev.narrow_mode) {
+      if (next.narrow_mode === 'diagram') nr.mode = 'diagram'; else delete nr.mode;
+    }
+    if (next.narrow_below !== prev.narrow_below) {
+      if (typeof next.narrow_below === 'number' && next.narrow_below > 0 && next.narrow_below !== 480) nr.below = next.narrow_below; else delete nr.below;
+    }
+    if (Object.keys(nr).length) out.narrow = nr; else delete out.narrow;
+  }
   if (next.periods !== undefined && JSON.stringify(next.periods) !== JSON.stringify(prev.periods)) {
     if (next.periods.length) out.periods = next.periods; else delete out.periods;
   }

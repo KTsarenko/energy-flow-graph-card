@@ -12,6 +12,10 @@ export const generalSchema = (layouts: string[], lang: 'en' | 'uk' = 'en'): Form
   { name: 'layout', selector: select(layouts) },
   { name: 'max_width', selector: { text: {} } },
   { name: 'lines', selector: select(['orthogonal', 'smooth', 'straight']) },
+  { type: 'grid', name: '', schema: [
+    { name: 'narrow_mode', selector: select(['cards', 'diagram'], lang === 'uk' ? { cards: 'Колонка карток', diagram: 'Схема' } : { cards: 'Column of cards', diagram: 'Diagram' }) },
+    { name: 'narrow_below', selector: { number: { min: 200, max: 2000, step: 10, mode: 'box', unit_of_measurement: 'px' } } },
+  ] },
   { name: 'periods', selector: { select: { multiple: true, options: PERIODS.map((p) => ({ value: p, label: cardText(lang, `period_${p}`) })) } } },
   {
     type: 'grid', name: '', schema: [
@@ -196,6 +200,7 @@ export const newNodeSchema = (): FormSchema[] => [
 const LABELS: Record<string, Record<string, string>> = {
   en: {
     title: 'Title', max_width: 'Stretch up to width', layout: 'Layout', lines: 'Line shape', hide_unavailable: 'Hide unavailable nodes',
+    narrow_mode: 'On a narrow card', narrow_below: 'Narrow below',
     animation_enabled: 'Flow animation', fmt_kilo_threshold: 'Show kW from (W)', fmt_base_decimals: 'Decimals for W', fmt_kilo_decimals: 'Decimals for kW',
     fmt_keep_zeros: 'Keep trailing zeros', fmt_unit_space: 'Space before unit',
     zero_mode: 'Lines without flow', zero_transparency: 'Transparency (%)', zero_grey_color: 'Grey color (optional)',
@@ -223,6 +228,7 @@ const LABELS: Record<string, Record<string, string>> = {
   },
   uk: {
     title: 'Заголовок', max_width: 'Розтягувати до ширини', layout: 'Макет', lines: 'Форма ліній', hide_unavailable: 'Ховати недоступні вузли',
+    narrow_mode: 'На вузькій картці', narrow_below: 'Вузька, коли менше',
     animation_enabled: 'Анімація потоку', fmt_kilo_threshold: 'Показувати кВт від (Вт)', fmt_base_decimals: 'Знаків для Вт', fmt_kilo_decimals: 'Знаків для кВт',
     fmt_keep_zeros: 'Лишати нулі в кінці', fmt_unit_space: 'Пробіл перед одиницею',
     zero_mode: 'Лінії без потоку', zero_transparency: 'Прозорість (%)', zero_grey_color: 'Сірий колір (необов\'язково)',
@@ -292,6 +298,7 @@ export const HELPERS: Record<string, Record<string, string>> = {
     energy_out: 'Only for two-way nodes. Grid: given to the grid. Battery: discharged.',
     derived_plus: 'Only for a node without its own sensor: the value is the sum of these minus the ones below. Marked with ≈.',
     entity_more: 'Added to the entity above, for example three phases. If any of them is unavailable, no value is shown.',
+    narrow_below: 'Width of the card itself, not of the screen. Default 480.',
     max_width: 'full: the diagram grows to the whole card. A number: it grows up to that many pixels. Empty: natural size.',
     ring: 'Fills with the share of this consumer in the node consumption.',
     sources_mode: 'ring: shares as a ring around the icon; rows: a row with a bar per source. Without a node entity the node shows the sum of its sources.',
@@ -337,6 +344,7 @@ export const HELPERS: Record<string, Record<string, string>> = {
     energy_out: 'Лише для двонапрямкових. Мережа: віддано в мережу. Батарея: розряджено.',
     derived_plus: 'Лише для вузла без власного сенсора: значення це сума цих мінус ті, що нижче. Позначається ≈.',
     entity_more: 'Додаються до сутності вище, наприклад три фази. Якщо хоч одна недоступна, значення не показується.',
+    narrow_below: 'Ширина самої картки, а не екрана. За замовчуванням 480.',
     max_width: 'full: схема збільшується на всю картку. Число: до стількох пікселів. Порожньо: звичайний розмір.',
     ring: 'Заповнюється на частку цього споживача від споживання вузла.',
     sources_mode: 'ring: частки кільцем навколо іконки; rows: рядок зі смужкою на кожне джерело. Без сутності вузла показується сума джерел.',

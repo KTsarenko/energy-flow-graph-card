@@ -208,7 +208,7 @@ describe('inverter_centered: адаптація', () => {
   });
 
   it('порожній граф не падає', () => {
-    const g = { layout: 'x', hide_unavailable: false, lines: 'orthogonal' as const, format: { kilo_threshold: 1000, base_decimals: 0, kilo_decimals: 2, keep_trailing_zeros: false, unit_space: true }, display_zero_lines: { mode: 'dashed' as const, transparency: 50, grey_out_nodes: false }, animation: { enabled: true, max_power: 5000, min_power: 10, max_dots: 5, slowest: 5, fastest: 1.8, scale: 'log' as const }, nodes: [], connections: [] };
+    const g = { layout: 'x', hide_unavailable: false, lines: 'orthogonal' as const, narrow: { mode: 'cards', below: 480 } as const, format: { kilo_threshold: 1000, base_decimals: 0, kilo_decimals: 2, keep_trailing_zeros: false, unit_space: true }, display_zero_lines: { mode: 'dashed' as const, transparency: 50, grey_out_nodes: false }, animation: { enabled: true, max_power: 5000, min_power: 10, max_dots: 5, slowest: 5, fastest: 1.8, scale: 'log' as const }, nodes: [], connections: [] };
     const res = getLayout('inverter_centered').compute({ graph: g });
     expect(res.routes).toEqual([]);
   });

@@ -24,6 +24,7 @@ import { buildSnapshot, type Snapshot } from '../state/snapshot';
 import { labelPoint, linePath } from './path';
 import { cardLang, cardText } from './strings';
 import { cardStyles } from './styles';
+import { stackOrder } from './stack-order';
 
 const HOLD_MS = 500;
 const DOUBLE_TAP_MS = 250;
@@ -33,6 +34,8 @@ const FAN_COLORS = ['#7480d6', '#9a6bd6', '#2fb39c', '#e0457b', '#a98a7a', '#d9a
 const DRAWER_GAP = 4;
 /** вужче за це (px) віяло, яке не влазить у картку, стає списком під схемою */
 const NARROW_W = 600;
+/** назад до схеми лише з таким запасом: поява смуги прокрутки не має перемикати вигляд туди-сюди */
+const STACK_HYSTERESIS = 16;
 
 const DEFAULT_ICONS: Record<NodeType, string> = {
   grid: 'mdi:transmission-tower', meter: 'mdi:counter', inverter: 'mdi:solar-power',
@@ -105,6 +108,8 @@ export class EnergyGraphCard extends LitElement {
   private _visible?: Graph;
   private _snap?: Snapshot;
   private _fans: FanPlacement[] = [];
+  /** картка вужча за `narrow.below`: замість схеми колонка карток */
+  private _stacked = false;
   /** віяла, які на вузькому екрані показуються списком під схемою */
   private _listFans: FanRequest[] = [];
   /** останній відомий стан відключення по вузлах: `unavailable` його не скидає */
@@ -189,6 +194,7 @@ export class EnergyGraphCard extends LitElement {
    * перенісся, інший шрифт), вузол росте до контенту. Коли все влазить, діє оцінка.
    */
   private _measureNodes = (): void => {
+    if (this._stacked) return; // картки колонки самі беруть висоту контенту
     const next = new Map<string, number>();
     for (const el of Array.from(this.renderRoot.querySelectorAll<HTMLElement>('.egc-node'))) {
       const last = el.lastElementChild as HTMLElement | null;
@@ -209,6 +215,7 @@ export class EnergyGraphCard extends LitElement {
   };
 
   getCardSize(): number {
+    if (this._stacked && this._visible) return Math.ceil(this._visible.nodes.length * 1.5) + 1;
     return this._layout ? Math.ceil(this._layout.height / 50) : 6;
   }
 
@@ -354,6 +361,8 @@ export class EnergyGraphCard extends LitElement {
   protected willUpdate(): void {
     if (!this._graph || !this._hass) return;
     const g = this._graph;
+    this._stacked = g.narrow.mode === 'cards' && this._avail > 0
+      && this._avail < g.narrow.below + (this._stacked ? STACK_HYSTERESIS : 0);
     if (this.isConnected) this._templates.sync(this._hass.connection, collectTemplates(g));
     const live = buildSnapshot(g, this._hass, this._outageMemory, this._templates.results);
     this._syncEnergy(g);
@@ -378,8 +387,9 @@ export class EnergyGraphCard extends LitElement {
     }
 
     // геометрія перераховується лише коли змінилась структура або розміри, а не на кожен апдейт hass
+    // у колонці карток віял немає: споживачі стоять списком у картці свого вузла
     const fanReqs: FanRequest[] = visible.nodes
-      .filter((n) => n.breakdown.mode === 'fan' && snap.breakdowns[n.id].items.length > 0)
+      .filter((n) => !this._stacked && n.breakdown.mode === 'fan' && snap.breakdowns[n.id].items.length > 0)
       .map((n) => ({
         nodeId: n.id, nodeType: n.type, side: n.breakdown.side ?? 'auto', count: snap.breakdowns[n.id].items.length,
         rich: isRich(snap.breakdowns[n.id].items),
@@ -492,6 +502,18 @@ export class EnergyGraphCard extends LitElement {
       max = Math.max(max, w);
     }
     return Math.ceil((max + 6) / 8) * 8;
+  }
+
+  /** Ширина найдовшого значення у віялі, px; undefined, якщо виміряти нічим. */
+  private _fanValueWidth(items: BreakdownItem[]): number | undefined {
+    let max = 0;
+    for (const it of items) {
+      // цифри міряємо як нулі: з tabular-nums вузька «1» займає стільки ж
+      const w = this._textWidth(this._itemValue(it).replace(/\d/g, '0'), 13.2);
+      if (w == null) return undefined;
+      max = Math.max(max, w);
+    }
+    return max ? Math.ceil(max) + 1 : undefined;
   }
 
   private _isOpen(n: NodeConfig): boolean {
@@ -614,6 +636,7 @@ export class EnergyGraphCard extends LitElement {
     return html`
       <ha-card part="card">
         ${this._renderHeader()}
+        ${this._stacked ? this._renderStack(g, L, snap) : html`
         <div class="viewport" style=${styleMap({ height: `${L.height * scale}px` })}>
           <div class="canvas" style=${styleMap({ width: `${L.width}px`, height: `${L.height}px`, transform: `scale(${scale})`, left: `${offset}px` })}>
             <svg class="lines" width=${L.width} height=${L.height} viewBox="0 0 ${L.width} ${L.height}">
@@ -624,8 +647,8 @@ export class EnergyGraphCard extends LitElement {
             ${this._fans.map((f) => this._renderFanItems(f, snap))}
           </div>
         </div>
-        ${this._listFans.map((f) => this._renderFanList(f, g, snap))}
-        ${this._renderTariffs(scale)}
+        ${this._listFans.map((f) => this._renderFanList(f, g, snap))}`}
+        ${this._renderTariffs(this._stacked ? 1 : scale)}
       </ha-card>`;
   }
 
@@ -924,14 +947,19 @@ export class EnergyGraphCard extends LitElement {
     const bd = snap.breakdowns[f.nodeId];
     if (!n || !bd) return nothing;
     const showStatus = n.breakdown.show.includes('status');
+    const valW = f.rich ? undefined : this._fanValueWidth(bd.items);
     return html`${bd.items.map((it, i) => {
       const b = fanItemBox(f.side, f.anchors[i], f.rich, f.textW);
       const color = this._fanColor(it, i, n.children.find((c) => c.entity === it.entity)?.color);
-      const style = { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, '--egc-fan-item-color': color };
+      const style = {
+        left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, '--egc-fan-item-color': color,
+        ...(valW ? { '--egc-fan-val-w': `${valW}px` } : {}),
+      };
       return html`
         <div class="egc-fan-item" part="fan-item" style=${styleMap(style)} data-rich=${f.rich ? '' : nothing}
              data-node=${f.nodeId} data-side=${f.side} data-state=${this._fanState(it.watts)}
              data-rest=${it.remainder ? '' : nothing} data-clickable=${it.entity ? '' : nothing}
+             data-novalue=${bd.items.every((x) => this._itemValue(x) === '') ? '' : nothing}
              @click=${() => { if (it.entity) this._fire('hass-more-info', { entityId: it.entity }); }}>
           ${f.rich ? this._renderRichItem(n, it) : html`
           <span class="fi-icon">${it.remainder
@@ -943,9 +971,8 @@ export class EnergyGraphCard extends LitElement {
     })}`;
   }
 
-  private _renderNode(n: NodeConfig, L: LayoutResult, snap: Snapshot) {
-    const b = L.boxes[n.id];
-    if (!b) return nothing;
+  /** Спільне для вузла на схемі та картки в колонці: стан, значення, джерела, список споживачів. */
+  private _nodeParts(n: NodeConfig, snap: Snapshot) {
     const w = snap.nodeWatts[n.id];
     const shown = w != null && !SIGNED.has(n.type) ? Math.abs(w) : w;
     const hasValue = !!n.entity || !!n.sum || !!n.sources || !!n.derived;
@@ -970,22 +997,13 @@ export class EnergyGraphCard extends LitElement {
       : outage
       ? html`<div class="value outage" part="value">${outageText}</div>`
       : html`<div class="value" part="value">${v.value}${v.unit ? html`<small>${v.unit}</small>` : nothing}</div>`;
-    const head = html`
-      <div class="head">
-        ${ring ? nothing : html`<ha-icon .icon=${n.icon ?? DEFAULT_ICONS[n.type]}></ha-icon>`}
-        <span class="label" part="label">${n.label ?? prettify(n.id)}</span>
-        ${badge ? html`<span class="badge" part="badge" title=${badgeTitle}>${badge}</span>` : nothing}
-      </div>`;
     const bd = snap.breakdowns[n.id];
     const open = this._isOpen(n);
-    const style: Record<string, string> = {
-      left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`,
-    };
-    if (n.color) style['--egc-node-color'] = n.color;
+    const colors: Record<string, string> = {};
+    if (n.color) colors['--egc-node-color'] = n.color;
     const zl = this._graph?.display_zero_lines;
-    if (zl?.grey_out_nodes && state === 'idle') style['--egc-node-color'] = zl.grey_color ?? 'var(--egc-idle-color)';
+    if (zl?.grey_out_nodes && state === 'idle') colors['--egc-node-color'] = zl.grey_color ?? 'var(--egc-idle-color)';
 
-    const drawer = n.breakdown.mode === 'drawer' && open && bd.items.length > 0;
     const rows = (): TemplateResult => html`
       <div class="bd-list" part="breakdown">
         ${bd.items.map((it, i) => {
@@ -1008,6 +1026,88 @@ export class EnergyGraphCard extends LitElement {
         })}
       </div>`;
 
+    return { state, outage, outageText, sources, ring, value, badge, badgeTitle, bd, open, colors, rows };
+  }
+
+  /** Вузький екран: вузли колонкою карток на всю ширину, без ліній і масштабування. */
+  private _renderStack(g: Graph, L: LayoutResult, snap: Snapshot) {
+    return html`
+      <div class="egc-stack" part="stack">
+        ${stackOrder(g.nodes, g.connections, L.boxes).map((n) => this._renderStackNode(n, g, snap))}
+      </div>`;
+  }
+
+  private _renderStackNode(n: NodeConfig, g: Graph, snap: Snapshot) {
+    const { state, outage, outageText, sources, ring, value, badge, badgeTitle, bd, open, colors, rows } = this._nodeParts(n, snap);
+    const mode = n.breakdown.mode;
+    const stop = (e: Event) => e.stopPropagation();
+    const badges = snap.badges[n.id] ?? [];
+    return html`
+      <div class="egc-card-node" part="stack-node" style=${styleMap(colors)}
+           data-id=${n.id} data-type=${n.type} data-kind=${n.kind} data-state=${state}
+           data-outage=${snap.outage[n.id] ? '' : nothing}
+           @click=${() => this._tap(n)}
+           @pointerdown=${() => this._pressStart(n)}
+           @pointerup=${() => this._pressEnd()}
+           @pointerleave=${() => this._pressEnd()}
+           @pointercancel=${() => this._pressEnd()}>
+        <div class="sn-top">
+          ${ring ? this._renderSourceRing(n, ring)
+            : html`<span class="sn-icon"><ha-icon .icon=${n.icon ?? DEFAULT_ICONS[n.type]}></ha-icon></span>`}
+          <div class="sn-main">
+            <div class="head">
+              <span class="label" part="label">${n.label ?? prettify(n.id)}</span>
+              ${badge ? html`<span class="badge" part="badge" title=${badgeTitle}>${badge}</span>` : nothing}
+            </div>
+            ${badges.length ? html`
+              <div class="sn-badges" part="badges">
+                ${badges.map((bg) => html`
+                  <span class="egc-badge" part="status-badge" title=${bg.label ?? bg.text}
+                        style=${styleMap(bg.color ? { '--egc-badge-color': bg.color } : {})}>
+                    <ha-icon .icon=${bg.icon}></ha-icon>${bg.label ? html`<span>${bg.label}</span>` : nothing}
+                  </span>`)}
+              </div>` : nothing}
+            ${this._renderSecondary(n, snap)}
+          </div>
+          <div class="sn-value">${value}</div>
+        </div>
+        ${snap.energy && snap.outage[n.id] ? html`<div class="value outage" part="outage">${outageText}</div>` : nothing}
+        ${snap.energy ? nothing : this._renderSoc(n, snap.soc[n.id], outage)}
+        ${sources ? this._renderSources(n, sources) : nothing}
+        ${!bd.items.length ? nothing : mode === 'fan' ? html`
+          <div class="sn-fan" @click=${stop} @pointerdown=${stop}>
+            ${this._renderFanList({ nodeId: n.id, rich: isRich(bd.items) } as FanRequest, g, snap)}
+          </div>` : html`
+          ${mode === 'always' ? nothing : html`
+            <div class="bd-toggle" part="breakdown-toggle" @pointerdown=${stop} @click=${(e: Event) => this._toggle(n, e)}>
+              <span>${bd.items.length}${bd.truncated ? `+${bd.truncated}` : ''} ${open ? '▾' : '▸'}</span>
+            </div>`}
+          ${open ? rows() : nothing}`}
+      </div>`;
+  }
+
+  private _renderSecondary(n: NodeConfig, snap: Snapshot) {
+    return (snap.secondary[n.id] ?? []).map((s) => html`
+      <div class="secondary" part="secondary">
+        ${s.icon ? html`<ha-icon .icon=${s.icon}></ha-icon>` : nothing}
+        <span>${s.label ? `${s.label}: ` : ''}${s.text}${s.unit ? ` ${s.unit}` : ''}</span>
+      </div>`);
+  }
+
+  private _renderNode(n: NodeConfig, L: LayoutResult, snap: Snapshot) {
+    const b = L.boxes[n.id];
+    if (!b) return nothing;
+    const { state, outage, outageText, sources, ring, value, badge, badgeTitle, bd, open, colors, rows } = this._nodeParts(n, snap);
+    const head = html`
+      <div class="head">
+        ${ring ? nothing : html`<ha-icon .icon=${n.icon ?? DEFAULT_ICONS[n.type]}></ha-icon>`}
+        <span class="label" part="label">${n.label ?? prettify(n.id)}</span>
+        ${badge ? html`<span class="badge" part="badge" title=${badgeTitle}>${badge}</span>` : nothing}
+      </div>`;
+    const style: Record<string, string> = {
+      left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, ...colors,
+    };
+    const drawer = n.breakdown.mode === 'drawer' && open && bd.items.length > 0;
     return html`
       ${drawer ? html`
         <div class="egc-drawer" part="drawer" data-for=${n.id}
@@ -1038,11 +1138,7 @@ export class EnergyGraphCard extends LitElement {
         ${snap.energy && snap.outage[n.id] ? html`<div class="value outage" part="outage">${outageText}</div>` : nothing}
         ${snap.energy ? nothing : this._renderSoc(n, snap.soc[n.id], outage)}
         ${sources ? this._renderSources(n, sources) : nothing}
-        ${(snap.secondary[n.id] ?? []).map((s) => html`
-          <div class="secondary" part="secondary">
-            ${s.icon ? html`<ha-icon .icon=${s.icon}></ha-icon>` : nothing}
-            <span>${s.label ? `${s.label}: ` : ''}${s.text}${s.unit ? ` ${s.unit}` : ''}</span>
-          </div>`)}
+        ${this._renderSecondary(n, snap)}
         ${bd.items.length && n.breakdown.mode !== 'fan' ? html`
           ${n.breakdown.mode === 'always' ? nothing : html`
             <div class="bd-toggle" part="breakdown-toggle" @click=${(e: Event) => this._toggle(n, e)}>

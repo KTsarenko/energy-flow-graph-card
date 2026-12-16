@@ -8,6 +8,8 @@
 - Secondary values are rounded for physical units (`14.833 °C` → `14.8 °C`); a row can set its own `decimals`.
 - Non-numeric secondary states are shown in words: the tariff label for `tariffs.current`, otherwise Home Assistant's own state translation.
 - In kWh mode a consumer without an energy meter shows no value instead of `—`.
+- On cards narrower than 480 px the diagram is replaced by a column of full-width node cards. `narrow: { mode: diagram }` keeps the diagram, `narrow.below` changes the threshold.
+- Consumer fan: the value column is as wide as the widest value in the fan, so names line up and stay close to the values.
 - Nodes widen (up to 224 px) so secondary values fit on one line, on cards 600 px and wider.
 - Tariff and cost tiles take half of a wide card, and their text scales with the diagram.
 - In kWh mode a node without an energy meter no longer reserves space for a value row.

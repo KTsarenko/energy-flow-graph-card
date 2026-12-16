@@ -119,7 +119,17 @@ connections:
     colors: { forward: "#ff9800", idle: "#9aa1b0" }
 ```
 
-Card width: by default the diagram only shrinks to fit. `max_width: full` stretches it to the card, a number limits it in px. On narrow screens a fan of consumers becomes a list under the diagram.
+Narrow cards: below 480 px the diagram is replaced by a column of full-width cards, one per node, ordered by role: generation (solar, a `custom` generator), grid and meter, inverter and other pass-through nodes, battery, then loads. Consumers are listed inside the card of their node. The width is that of the card itself, so a narrow dashboard column on desktop counts too.
+
+```yaml
+narrow:
+  mode: cards     # or `diagram` to keep the diagram at any width
+  below: 480      # card width in px
+```
+
+With `mode: diagram`, a fan of consumers that does not fit becomes a list under the diagram.
+
+Card width: by default the diagram only shrinks to fit. `max_width: full` stretches it to the card, a number limits it in px. 
 ```yaml
 type: custom:my-energy-graph-card
 max_width: full
