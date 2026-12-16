@@ -104,7 +104,7 @@ describe('картка', () => {
     expect(q(el, '.egc-outage')).toHaveLength(0);
     const node = q(el, '.egc-node[data-id="meter"]')[0];
     expect(node.getAttribute('data-state')).toBe('outage');
-    expect(node.querySelector('.value')?.textContent).toBe('Немає мережі');
+    expect(node.querySelector('.value')?.textContent).toBe('Мережа відсутня');
   });
   it('мережа є: значення замість тексту', async () => {
     const el = await mount(hass('on'));
@@ -145,7 +145,7 @@ describe('картка', () => {
     await el.updateComplete;
     const node = q(el, '.egc-node[data-id="meter"]')[0];
     expect(node.hasAttribute('data-outage')).toBe(true);
-    expect(node.querySelector('[part="outage"]')?.textContent).toBe('Немає мережі');
+    expect(node.querySelector('[part="outage"]')?.textContent).toBe('Мережа відсутня');
   });
   it('тап під час відключення відкриває сутність статусу', async () => {
     const el = await mount(hass('off'));
