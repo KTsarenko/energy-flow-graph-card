@@ -279,3 +279,21 @@ describe('редактор', () => {
     expect(problemText('uk', message)).toContain('основний');
   });
 });
+
+describe('підпис залишку в kWh', () => {
+  const g = normalizeConfig({
+    layout: 'inverter_centered',
+    entities: {
+      main_load: {
+        entity: 'sensor.main', energy: { in: 'sensor.main_kwh' }, breakdown: { remainder: 'auto' },
+        children: [{ entity: 'sensor.kettle', energy: { in: 'sensor.kettle_kwh' } }],
+      },
+    },
+  } as any);
+  const data = totals({ 'sensor.main_kwh': 5, 'sensor.kettle_kwh': 2 });
+  const label = (other?: string) => energySnapshot(g, buildSnapshot(g, { states: {} }), data, other)
+    .breakdowns.main_load.items.find((i) => i.remainder)?.label;
+
+  it('береться переданий текст мови картки', () => expect(label('Інше')).toBe('Інше'));
+  it('без нього лишається Other', () => expect(label()).toBe('Other'));
+});

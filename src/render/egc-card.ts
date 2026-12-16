@@ -44,6 +44,7 @@ const DEFAULT_ICONS: Record<NodeType, string> = {
 };
 const SIGNED: ReadonlySet<NodeType> = new Set<NodeType>(['battery', 'grid', 'meter']);
 
+import { drawerTop } from './drawer';
 import { autoNodeWidth, SECONDARY_FONT } from './node-width';
 
 const NODE_W = 136;
@@ -99,6 +100,8 @@ export class EnergyGraphCard extends LitElement {
   private _layoutKey = '';
   /** висота вузлів, чий контент не вліз в оцінку з констант (виміряна після рендера) */
   private _measured = new Map<string, number>();
+  /** виміряна висота відкритих панелей drawer, за id вузла */
+  private _drawerH = new Map<string, number>();
   private _estimated: Record<string, number> = {};
   /** сутності з конфігу: зміни решти hass картку не стосуються */
   private _tracked: string[] = [];
@@ -187,6 +190,23 @@ export class EnergyGraphCard extends LitElement {
 
   protected override updated(): void {
     this._measureNodes();
+    this._measureDrawers();
+  }
+
+  /** Від висоти панелі залежить, куди вона відкривається, а знати її можна лише після рендера. */
+  private _measureDrawers(): void {
+    const next = new Map<string, number>();
+    for (const el of Array.from(this.renderRoot.querySelectorAll<HTMLElement>('.egc-drawer'))) {
+      next.set(el.dataset.for!, el.offsetHeight);
+    }
+    const same = next.size === this._drawerH.size && [...next].every(([id, h]) => this._drawerH.get(id) === h);
+    if (same) return;
+    this._drawerH = next;
+    this.requestUpdate();
+  }
+
+  private _drawerTop(id: string, L: LayoutResult): number {
+    return drawerTop(L.boxes[id], this._drawerH.get(id) ?? 0, L.height, DRAWER_GAP);
   }
 
   /**
@@ -366,7 +386,7 @@ export class EnergyGraphCard extends LitElement {
     if (this.isConnected) this._templates.sync(this._hass.connection, collectTemplates(g));
     const live = buildSnapshot(g, this._hass, this._outageMemory, this._templates.results);
     this._syncEnergy(g);
-    const snap = this._period ? energySnapshot(g, live, this._energyData) : live;
+    const snap = this._period ? energySnapshot(g, live, this._energyData, cardText(cardLang(this._hass), 'other')) : live;
     this._snap = snap;
     this._restoreOutage(g);
     const visible = pruneGraph(g, snap.hidden);
@@ -486,6 +506,9 @@ export class EnergyGraphCard extends LitElement {
    */
   private _fanTextWidth(n: NodeConfig, items: BreakdownItem[]): number | undefined {
     const rich = isRich(items);
+    // колонка значення така, як її намалює `_fanValueWidth`; мінімум «000 W», щоб полотно не смикалось між 0 W і 156 W
+    const valW = rich || !n.breakdown.show.includes('value') ? 0
+      : Math.max(this._fanValueWidth(items) ?? 0, this._textWidth('000 W', 13.2) ?? 0);
     let max = 0;
     for (const it of items) {
       const name = `${it.label}${n.breakdown.show.includes('status') && it.status ? ` · ${it.status}` : ''}`;
@@ -497,7 +520,7 @@ export class EnergyGraphCard extends LitElement {
         const extra = it.extra ? 8 + this._textWidth(it.extra, 11.6)! : 0;
         w = Math.max(nameW, value + extra);
       } else {
-        w = nameW + 8 + 64; // назва + колонка значення фіксованої ширини
+        w = nameW + (valW ? 8 + valW : 0);
       }
       max = Math.max(max, w);
     }
@@ -637,7 +660,7 @@ export class EnergyGraphCard extends LitElement {
       <ha-card part="card">
         ${this._renderHeader()}
         ${this._stacked ? this._renderStack(g, L, snap) : html`
-        <div class="viewport" style=${styleMap({ height: `${L.height * scale}px` })}>
+        <div class="viewport" style=${styleMap({ height: `${Math.max(L.height, ...[...this._drawerH].map(([id, h]) => (L.boxes[id] ? this._drawerTop(id, L) + h : 0))) * scale}px` })}>
           <div class="canvas" style=${styleMap({ width: `${L.width}px`, height: `${L.height}px`, transform: `scale(${scale})`, left: `${offset}px` })}>
             <svg class="lines" width=${L.width} height=${L.height} viewBox="0 0 ${L.width} ${L.height}">
               ${g.connections.map((c) => this._renderConn(c, routes.get(c.id), snap.flows[c.id]))}
@@ -1111,7 +1134,7 @@ export class EnergyGraphCard extends LitElement {
     return html`
       ${drawer ? html`
         <div class="egc-drawer" part="drawer" data-for=${n.id}
-             style=${styleMap({ left: `${b.x}px`, top: `${b.y + b.h + DRAWER_GAP}px`, width: `${b.w}px` })}>
+             style=${styleMap({ left: `${b.x}px`, top: `${this._drawerTop(n.id, L)}px`, width: `${b.w}px` })}>
           ${rows()}
         </div>` : nothing}
       ${(snap.badges[n.id] ?? []).length ? html`

@@ -172,7 +172,9 @@ function connectionFlow(
   };
 }
 
-function childBreakdown(n: NodeConfig, value: EnergyValue | undefined, data: EnergyData | undefined): BreakdownResult {
+function childBreakdown(
+  n: NodeConfig, value: EnergyValue | undefined, data: EnergyData | undefined, otherLabel: string | undefined,
+): BreakdownResult {
   const kwhOf = (c: ChildConfig) => readEnergy(c.energy, data)?.in ?? null;
   const total = value && value.out === undefined ? value.in : null;
   const res = computeBreakdown({
@@ -183,6 +185,7 @@ function childBreakdown(n: NodeConfig, value: EnergyValue | undefined, data: Ene
     total: total == null ? null : total * 1000,
     childWatts: n.children.map((c) => { const k = kwhOf(c); return k == null ? null : k * 1000; }),
     childStatus: n.children.map(() => undefined),
+    otherLabel,
   });
   return {
     ...res,
@@ -198,7 +201,7 @@ function childBreakdown(n: NodeConfig, value: EnergyValue | undefined, data: Ene
  * Snapshot «зараз» → snapshot «за період»: kWh замість потужності, лінії за середньою потужністю періоду.
  * Без `data` (ще вантажиться або запит не вдався) значень немає.
  */
-export function energySnapshot(graph: Graph, live: Snapshot, data: EnergyData | undefined): Snapshot {
+export function energySnapshot(graph: Graph, live: Snapshot, data: EnergyData | undefined, otherLabel?: string): Snapshot {
   const types = nodeTypeMap(graph);
   const energy: NonNullable<Snapshot['energy']> = { nodes: {}, lines: {} };
   const breakdowns: Snapshot['breakdowns'] = {};
@@ -207,7 +210,7 @@ export function energySnapshot(graph: Graph, live: Snapshot, data: EnergyData | 
   for (const n of graph.nodes) {
     const v = readEnergy(n.energy, data);
     if (v) energy.nodes[n.id] = v;
-    breakdowns[n.id] = childBreakdown(n, v, data);
+    breakdowns[n.id] = childBreakdown(n, v, data, otherLabel);
     if (n.energy) {
       // нульова потужність зараз не означає, що за період нічого не було
       hidden.delete(n.id);
