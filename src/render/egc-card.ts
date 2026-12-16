@@ -7,7 +7,7 @@ import {
 } from '../core/types';
 import { energyIds, energySnapshot, loadEnergy, type EnergyData, type EnergyValue } from '../state/energy';
 import {
-  fanItemBox, fanPath, getLayout, placeFans,
+  fanItemBox, fanPath, fanPathLength, getLayout, placeFans,
   type FanPlacement, type FanRequest, type LayoutResult, type Route, type Size,
 } from '../layout';
 import type { BreakdownItem } from '../state/breakdown';
@@ -895,14 +895,14 @@ export class EnergyGraphCard extends LitElement {
     if (!n || !bd) return nothing;
     const cfg = this._motionCfg();
     const animAll = this._graph?.animation.enabled ?? true;
+    const mode = this._graph?.lines ?? 'orthogonal';
     return svg`
       ${bd.items.map((it, i) => {
         const state = this._fanState(it.watts);
         const color = this._fanColor(it, i, n.children.find((c) => c.entity === it.entity)?.color);
-        const a = f.anchors[i];
-        const m = flowMotion(Math.abs(it.watts ?? 0), Math.hypot(a.x - f.hub.x, a.y - f.hub.y) * 1.15, cfg);
+        const m = flowMotion(Math.abs(it.watts ?? 0), fanPathLength(f, i, mode), cfg);
         const styles = { '--egc-line-color': color, ...this._motionVars(m) };
-        const d = fanPath(f, i);
+        const d = fanPath(f, i, mode);
         return svg`
           <g class="egc-conn" part="connection" data-id=${`${f.nodeId}#fan${i}`} data-fan=${f.nodeId}
              data-state=${state} data-kind="consumption" data-anim=${state === 'active' && m.animate && animAll ? 'on' : 'off'}

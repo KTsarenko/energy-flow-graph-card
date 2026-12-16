@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeConfig } from '../src/core/normalize';
-import { FAN, fanItemBox, fanPath, getLayout, placeFans, type LayoutResult } from '../src/layout';
+import { FAN, fanItemBox, fanPath, fanPathLength, getLayout, placeFans, type LayoutResult } from '../src/layout';
 
 const cfg = {
   layout: 'inverter_centered',
@@ -92,11 +92,37 @@ describe('fanPath / fanItemBox', () => {
   it('крива йде від хаба до якоря з дотичними вздовж осі виходу', () => {
     const res = placeFans(base(), [req('main_load', 'main_load', 3, 'right')]);
     const f = res.fans[0];
-    const nums = fanPath(f, 0).match(/-?\d+(\.\d+)?/g)!.map(Number);
+    const nums = fanPath(f, 0, 'smooth').match(/-?\d+(\.\d+)?/g)!.map(Number);
     expect([nums[0], nums[1]]).toEqual([f.hub.x, f.hub.y]);
     expect([nums[6], nums[7]]).toEqual([f.anchors[0].x, f.anchors[0].y]);
     expect(nums[3]).toBe(f.hub.y); // перша контрольна точка на тій самій горизонталі
     expect(nums[5]).toBe(f.anchors[0].y);
+  });
+
+  it.each(['left', 'right'] as const)('%s: straight пряма, orthogonal зі зламом посередині по X', (side) => {
+    const f = placeFans(base(), [req('main_load', 'main_load', 3, side)]).fans[0];
+    const [h, a] = [f.hub, f.anchors[0]];
+    const x = (h.x + a.x) / 2;
+    expect(fanPath(f, 0, 'straight')).toBe(`M${h.x} ${h.y} L${a.x} ${a.y}`);
+    expect(fanPath(f, 0, 'orthogonal')).toBe(`M${h.x} ${h.y} L${x} ${h.y} L${x} ${a.y} L${a.x} ${a.y}`);
+    // середній якір на одній осі з хабом: зламу немає
+    expect(fanPath(f, 1, 'orthogonal')).toBe(`M${h.x} ${h.y} L${f.anchors[1].x} ${h.y}`);
+  });
+
+  it.each(['top', 'bottom'] as const)('%s: straight пряма, orthogonal зі зламом посередині по Y', (side) => {
+    const f = placeFans(base(), [req('main_load', 'main_load', 3, side)]).fans[0];
+    const [h, a] = [f.hub, f.anchors[0]];
+    const y = (h.y + a.y) / 2;
+    expect(fanPath(f, 0, 'straight')).toBe(`M${h.x} ${h.y} L${a.x} ${a.y}`);
+    expect(fanPath(f, 0, 'orthogonal')).toBe(`M${h.x} ${h.y} L${h.x} ${y} L${a.x} ${y} L${a.x} ${a.y}`);
+    expect(fanPath(f, 1, 'orthogonal')).toBe(`M${h.x} ${h.y} L${h.x} ${f.anchors[1].y}`);
+  });
+
+  it('довжина для анімації залежить від форми лінії', () => {
+    const f = { nodeId: 'n', side: 'right' as const, hub: { x: 0, y: 0 }, anchors: [{ x: 30, y: 40 }], rect: { x: 0, y: 0, w: 30, h: 40 } };
+    expect(fanPathLength(f, 0, 'straight')).toBe(50);
+    expect(fanPathLength(f, 0, 'orthogonal')).toBe(70);
+    expect(fanPathLength(f, 0, 'smooth')).toBeCloseTo(57.5);
   });
 
   it('рамки елементів: праворуч іконка зліва, ліворуч іконка справа, top/bottom центровано', () => {

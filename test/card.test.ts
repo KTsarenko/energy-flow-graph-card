@@ -154,7 +154,22 @@ describe('<my-energy-graph-card>', () => {
     expect(d(over, 'inverter->backup_load')).toContain('C');
   });
 
-  it('breakdown fan: споживачі поза вузлом, лінії-криві, клік відкриває more-info дитини', async () => {
+  it.each([
+    ['smooth', /^M[\d. ]+ C[\d. ]+$/],
+    ['straight', /^M[\d. ]+ L[\d. ]+$/],
+    ['orthogonal', /^M[\d. ]+( L[\d. ]+){3}$/],
+  ])('lines: %s задає форму ліній віяла', async (lines, shape) => {
+    const el = document.createElement('my-energy-graph-card') as EnergyGraphCard;
+    el.setConfig({ ...config, lines, entities: { ...config.entities, main_load: { ...config.entities.main_load, breakdown: { mode: 'fan' } } } } as any);
+    el.hass = states() as any;
+    document.body.appendChild(el);
+    await el.updateComplete;
+    // перша лінія не на одній осі з хабом, тож форму видно
+    const first = q(el, '.egc-conn[data-fan="main_load"] .base')[0];
+    expect(first.getAttribute('d')).toMatch(shape);
+  });
+
+  it('breakdown fan: споживачі поза вузлом, лінії від вузла, клік відкриває more-info дитини', async () => {
     const make = async (breakdown: Record<string, unknown>) => {
       const el = document.createElement('my-energy-graph-card') as EnergyGraphCard;
       el.setConfig({ ...config, entities: { ...config.entities, main_load: { ...config.entities.main_load, breakdown } } });
@@ -174,10 +189,10 @@ describe('<my-energy-graph-card>', () => {
     expect(node.querySelectorAll('.bd-toggle, .bd-list')).toHaveLength(0);
     expect(node.style.height).toBe('86px');
 
-    // по лінії на кожен рядок, усі криві; активні мають анімований шар
+    // по лінії на кожен рядок; без `lines` вони прямокутні, як лінії між вузлами; активні мають анімований шар
     const lines = q(el, '.egc-conn[data-fan="main_load"]');
     expect(lines).toHaveLength(3);
-    for (const l of lines) expect(l.querySelector('.base')!.getAttribute('d')).toContain('C');
+    for (const l of lines) expect(l.querySelector('.base')!.getAttribute('d')).toMatch(/^M[\d. ]+( L[\d. ]+)+$/);
     expect(lines[0].querySelector('.flow')).toBeTruthy();
 
     // усе віяло в межах полотна
