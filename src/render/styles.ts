@@ -144,7 +144,7 @@ export const cardStyles = css`
   /* відключення мережі */
   .egc-node[data-outage] { border-color: var(--egc-outage-color, #db4437); }
   .egc-node[data-outage] .head ha-icon { color: var(--egc-outage-color, #db4437); }
-  .value.outage { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--egc-outage-color, #db4437); }
+  .value.outage { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--egc-outage-color, #db4437); }
 
   .egc-node {
     position: absolute; box-sizing: border-box; overflow: hidden;

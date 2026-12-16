@@ -4,6 +4,8 @@ Energy flow card for Home Assistant that draws your system as a graph of **nodes
 It is universal: no entity ids, brands or integrations are built in, you pick every entity yourself.
 Values come from ready-made HA entities; the frontend only does presentational math (flow direction, percentages, remainder, formatting).
 
+**[Live demo](https://ktsarenko.github.io/energy-flow-graph-card/)**: the real card on made-up data, no Home Assistant needed.
+
 ## Features
 
 - **Topology:** grid, meter, inverter, battery, solar, loads and custom nodes, connected however you need (`inverter_centered` layout).
@@ -195,13 +197,13 @@ As of 2026-12-16, version 0.5.0. Everything marked done is covered by tests; not
 | B | Multiple sources of one type, consumer share ring, card width and narrow screens, multi-entity sums, derived values, templates in secondary values | Done. Not implemented: new layouts (vertical, compact), further consumer rules. Auto-collecting consumers by HA label is deferred |
 | C | Energy per period, tariffs and cost, quick buttons | Done. Long-term charts will be a separate card |
 | D | Versioning, legacy config tests, rest of the editor, card i18n, performance | Done, except CI (needs a git repository) |
-| Later | HACS, demo page | Deferred |
+| Later | HACS | Deferred |
 
 ## Docs
 - [Changelog](CHANGELOG.md)
 
 ## Scripts
-`npm test` · `npm run typecheck` · `npm run build` · `npm run dev` (build in watch mode)
+`npm test` · `npm run typecheck` · `npm run build` · `npm run dev` (build in watch mode) · `npm run dev:demo` (demo page locally) · `npm run build:demo` (demo page into `dist-demo/`)
 
 ## License
 
