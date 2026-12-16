@@ -33,6 +33,7 @@ Everything added since 0.4.1. All new configuration keys are optional.
 - Backward compatibility tests for older configurations (`test/legacy/`).
 
 ### Fixed
+- Consumer fan lines were always smooth; they now follow `lines` (`orthogonal` by default), like the lines between nodes.
 - A card without the `layout` key did not render (the default pointed to an unregistered layout).
 - The editor could save a configuration that the card rejects.
 - Status badges were clipped by the node border: only their lower half was visible.

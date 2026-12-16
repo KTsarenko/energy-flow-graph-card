@@ -6,5 +6,5 @@ registerLayout(inverterCentered);
 export * from './types';
 export * from './registry';
 export { routeConnections } from './router';
-export { FAN, fanItemBox, fanPath, placeFans, type FanPlacement, type FanRequest } from './fan';
+export { FAN, fanItemBox, fanPath, fanPathLength, placeFans, type FanPlacement, type FanRequest } from './fan';
 export { inverterCentered };

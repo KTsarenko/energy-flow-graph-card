@@ -1,8 +1,8 @@
-import type { FanSide } from '../core/types';
+import type { CurveMode, FanSide } from '../core/types';
 import type { Box, LayoutResult, Point, Route, Side } from './types';
 
 /**
- * Віяло споживачів: від вузла розходяться плавні лінії до списку (іконка, назва, значення).
+ * Віяло споживачів: від вузла розходяться лінії до списку (іконка, назва, значення).
  * Це чиста геометрія: вона бачить лише розташування вузлів і кількість рядків, не значення сенсорів.
  * Віяло не змінює розташування вузлів: сторона `auto` обирається там, де вільно, а полотно
  * розширюється й зсувається, якщо віяло виходить за його межі.
@@ -79,13 +79,35 @@ export function fanItemBox(side: Side, a: Point, rich?: boolean, textW?: number)
   }
 }
 
-/** S-крива від хаба до якоря: дотичні вздовж осі виходу, як у плавних ліній між вузлами. */
-export function fanPath(f: FanPlacement, i: number): string {
+/**
+ * Лінія від хаба до якоря у тій самій формі, що й лінії між вузлами. `smooth`: S-крива з дотичними
+ * вздовж осі виходу; `orthogonal`: злам посередині вздовж цієї осі, спільний для всього віяла.
+ */
+export function fanPath(f: FanPlacement, i: number, mode: CurveMode): string {
   const a = f.anchors[i];
+  const h = f.hub;
+  if (mode === 'straight') return `M${h.x} ${h.y} L${a.x} ${a.y}`;
   const [ox, oy] = outward(f.side);
+  if (mode === 'orthogonal') {
+    if (a.x === h.x || a.y === h.y) return `M${h.x} ${h.y} L${a.x} ${a.y}`;
+    if (ox !== 0) {
+      const x = (h.x + a.x) / 2;
+      return `M${h.x} ${h.y} L${x} ${h.y} L${x} ${a.y} L${a.x} ${a.y}`;
+    }
+    const y = (h.y + a.y) / 2;
+    return `M${h.x} ${h.y} L${h.x} ${y} L${a.x} ${y} L${a.x} ${a.y}`;
+  }
   const span = ox !== 0 ? Math.abs(a.x - f.hub.x) : Math.abs(a.y - f.hub.y);
   const k = Math.max(24, span * 0.5);
   return `M${f.hub.x} ${f.hub.y} C${f.hub.x + ox * k} ${f.hub.y + oy * k} ${a.x - ox * k} ${a.y - oy * k} ${a.x} ${a.y}`;
+}
+
+/** Приблизна довжина лінії `fanPath` для швидкості анімації. */
+export function fanPathLength(f: FanPlacement, i: number, mode: CurveMode): number {
+  const dx = f.anchors[i].x - f.hub.x;
+  const dy = f.anchors[i].y - f.hub.y;
+  if (mode === 'orthogonal') return Math.abs(dx) + Math.abs(dy);
+  return Math.hypot(dx, dy) * (mode === 'smooth' ? 1.15 : 1);
 }
 
 function build(nodeId: string, box: Box, side: Side, n: number, rich?: boolean, textW?: number): FanPlacement {
