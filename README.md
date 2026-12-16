@@ -194,3 +194,7 @@ As of 2026-12-16, version 0.5.0. Everything marked done is covered by tests; not
 
 ## Scripts
 `npm test` · `npm run typecheck` · `npm run build` · `npm run dev` (build in watch mode)
+
+## License
+
+[MIT](LICENSE)
