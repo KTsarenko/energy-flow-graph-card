@@ -125,7 +125,6 @@ type: custom:my-energy-graph-card
 max_width: full
 ```
 
-The full reference is in [ARCHITECTURE.md](docs/ARCHITECTURE.md) (Ukrainian).
 
 ## Energy for a period
 
@@ -144,7 +143,7 @@ entities:
       out: sensor.grid_export                    # optional, shown as ↑
 ```
 
-Values come from Home Assistant long-term statistics, so both daily-reset and lifetime meters work. A node without `energy` shows no value in this view; `—` means a meter is set but has no data. `energy` also works on `children` and `connections`. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Values come from Home Assistant long-term statistics, so both daily-reset and lifetime meters work. A node without `energy` shows no value in this view; `—` means a meter is set but has no data. `energy` also works on `children` and `connections`.
 
 ## Tariffs and cost
 
@@ -189,7 +188,6 @@ As of 2026-12-16, version 0.5.0. Everything marked done is covered by tests; not
 | Later | HACS, demo page | Deferred |
 
 ## Docs
-- [Architecture](docs/ARCHITECTURE.md): data model, layout, rendering, configuration reference
 - [Changelog](CHANGELOG.md)
 
 ## Scripts

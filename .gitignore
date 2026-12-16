@@ -3,10 +3,9 @@ dist
 
 .DS_Store
 
-# особисте: конфіг свого дому, робочі нотатки, макети
+# local only: personal config, working notes, mockups
 config/
-docs/*
-!docs/ARCHITECTURE.md
+docs/
 .env
 .env.*
 .claude/
