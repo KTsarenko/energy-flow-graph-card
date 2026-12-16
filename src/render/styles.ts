@@ -108,7 +108,9 @@ export const cardStyles = css`
   .egc-fan-item[data-side="left"] .fi-name { text-align: right; }
   /* значення стоїть біля іконки, назва зовні: зліва «назва значення ●», справа «● значення назва» */
   .egc-fan-item:not([data-rich]):is([data-side="left"], [data-side="right"]) .fi-name { order: 1; }
-  .egc-fan-item:not([data-rich])[data-side="right"] .fi-val { text-align: left; }
+  /* одна колонка значень на віяло, шириною найдовшого значення (виміряна в картці) */
+  .egc-fan-item:not([data-rich]):is([data-side="left"], [data-side="right"]) .fi-val { width: var(--egc-fan-val-w, auto); white-space: nowrap; }
+  .egc-fan-item[data-novalue] .fi-val { display: none; }
   .egc-fan-item[data-side="top"], .egc-fan-item[data-side="bottom"] { gap: 2px; align-items: center; text-align: center; }
   .egc-fan-item[data-side="bottom"] { flex-direction: column; align-items: center; justify-content: flex-start; }
   .egc-fan-item[data-side="top"] { flex-direction: column-reverse; align-items: center; justify-content: flex-start; }

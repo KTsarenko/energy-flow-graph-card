@@ -494,6 +494,18 @@ export class EnergyGraphCard extends LitElement {
     return Math.ceil((max + 6) / 8) * 8;
   }
 
+  /** Ширина найдовшого значення у віялі, px; undefined, якщо виміряти нічим. */
+  private _fanValueWidth(items: BreakdownItem[]): number | undefined {
+    let max = 0;
+    for (const it of items) {
+      // цифри міряємо як нулі: з tabular-nums вузька «1» займає стільки ж
+      const w = this._textWidth(this._itemValue(it).replace(/\d/g, '0'), 13.2);
+      if (w == null) return undefined;
+      max = Math.max(max, w);
+    }
+    return max ? Math.ceil(max) + 1 : undefined;
+  }
+
   private _isOpen(n: NodeConfig): boolean {
     return n.breakdown.mode === 'always' || this._expanded.has(n.id);
   }
@@ -924,14 +936,19 @@ export class EnergyGraphCard extends LitElement {
     const bd = snap.breakdowns[f.nodeId];
     if (!n || !bd) return nothing;
     const showStatus = n.breakdown.show.includes('status');
+    const valW = f.rich ? undefined : this._fanValueWidth(bd.items);
     return html`${bd.items.map((it, i) => {
       const b = fanItemBox(f.side, f.anchors[i], f.rich, f.textW);
       const color = this._fanColor(it, i, n.children.find((c) => c.entity === it.entity)?.color);
-      const style = { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, '--egc-fan-item-color': color };
+      const style = {
+        left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, '--egc-fan-item-color': color,
+        ...(valW ? { '--egc-fan-val-w': `${valW}px` } : {}),
+      };
       return html`
         <div class="egc-fan-item" part="fan-item" style=${styleMap(style)} data-rich=${f.rich ? '' : nothing}
              data-node=${f.nodeId} data-side=${f.side} data-state=${this._fanState(it.watts)}
              data-rest=${it.remainder ? '' : nothing} data-clickable=${it.entity ? '' : nothing}
+             data-novalue=${bd.items.every((x) => this._itemValue(x) === '') ? '' : nothing}
              @click=${() => { if (it.entity) this._fire('hass-more-info', { entityId: it.entity }); }}>
           ${f.rich ? this._renderRichItem(n, it) : html`
           <span class="fi-icon">${it.remainder
